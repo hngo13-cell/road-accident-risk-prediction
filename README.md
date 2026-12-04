@@ -11,10 +11,8 @@ The project includes:
 
 > **Note:** This project uses a synthetic Kaggle dataset and is intended for analytical demonstration and decision support only. It is not a production transportation-engineering system.
 
----
-## Data Source
+**Data Source:** Synthetic dataset from the Kaggle competition [Predicting Road Accident Risk](https://www.kaggle.com/competitions/playground-series-s5e10).
 
-Synthetic dataset from the Kaggle competition [Predicting Road Accident Risk](https://www.kaggle.com/competitions/playground-series-s5e10).
 ---
 
 ## Repository Structure
