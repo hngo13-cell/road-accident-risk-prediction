@@ -1,0 +1,76 @@
+{
+  "source": "data/train.csv",
+  "n_rows": 517754,
+  "numeric_features": {
+    "num_lanes": {
+      "mean": 2.4915114127558646,
+      "std": 1.1204332568709836
+    },
+    "curvature": {
+      "mean": 0.4887191965740487,
+      "std": 0.2725629869963491
+    },
+    "speed_limit": {
+      "mean": 46.112574697636326,
+      "std": 15.78850533617728
+    },
+    "num_reported_accidents": {
+      "mean": 1.187969576285263,
+      "std": 0.8959603679895125
+    }
+  },
+  "categorical_features": {
+    "road_type": {
+      "distribution": {
+        "highway": 0.3354334297755305,
+        "rural": 0.33359278730825837,
+        "urban": 0.33097378291621116
+      }
+    },
+    "lighting": {
+      "distribution": {
+        "dim": 0.35504506000919356,
+        "daylight": 0.34382158322292056,
+        "night": 0.3011333567678859
+      }
+    },
+    "weather": {
+      "distribution": {
+        "foggy": 0.35048111651479275,
+        "clear": 0.34631504536903623,
+        "rainy": 0.303203838116171
+      }
+    },
+    "time_of_day": {
+      "distribution": {
+        "morning": 0.33492739795346826,
+        "evening": 0.3338206947701032,
+        "afternoon": 0.33125190727642856
+      }
+    },
+    "road_signs_present": {
+      "distribution": {
+        "false": 0.5007957446972887,
+        "true": 0.49920425530271134
+      }
+    },
+    "public_road": {
+      "distribution": {
+        "true": 0.50225589758843,
+        "false": 0.49774410241156997
+      }
+    },
+    "holiday": {
+      "distribution": {
+        "true": 0.5034978001135675,
+        "false": 0.49650219988643257
+      }
+    },
+    "school_season": {
+      "distribution": {
+        "false": 0.5024857364694431,
+        "true": 0.497514263530557
+      }
+    }
+  }
+}

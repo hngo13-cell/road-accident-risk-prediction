@@ -8,6 +8,8 @@ The project includes:
 - **Logistic Regression** for high-risk screening
 - A **Streamlit application** for single-observation screening and batch CSV prioritization
 - A **FastAPI service** for programmatic model inference
+- **Docker deployment** for reproducible FastAPI execution
+- **Input drift monitoring** for lightweight MLOps monitoring
 
 > **Note:** This project uses a synthetic Kaggle dataset and is intended for analytical demonstration and decision support only. It is not a production transportation-engineering system.
 
@@ -29,6 +31,7 @@ road-accident-risk-prediction/
 │   └── regression_pipeline.joblib
 ├── data/
 │   ├── batch_test_sample.csv
+│   ├── drift_test_sample.csv
 │   ├── sample_submission.csv
 │   ├── test.csv
 │   └── train.csv
@@ -38,6 +41,11 @@ road-accident-risk-prediction/
 │   ├── P1.pdf
 │   ├── P2.pdf
 │   └── Road_Accident_Risk_Presentation.pptx
+├── monitoring/
+│   ├── build_reference.py
+│   ├── check_drift.py
+│   ├── create_drift_sample.py
+│   └── reference_profile.json
 ├── notebooks/
 │   ├── 01_eda.ipynb
 │   ├── 02_model_development.ipynb
@@ -45,18 +53,23 @@ road-accident-risk-prediction/
 ├── reports/
 │   ├── figures/
 │   ├── tables/
-│   └── html/
-│       ├── 01_eda.html
-│       ├── 02_model_development.html
-│       └── 03_final_model.html
+│   ├── html/
+│   │   ├── 01_eda.html
+│   │   ├── 02_model_development.html
+│   │   └── 03_final_model.html
+│   └── monitoring/
+│       ├── batch_test_sample_drift_report.json
+│       └── drift_test_sample_drift_report.json
 ├── src/
 │   └── data_split.py
+├── .dockerignore
 ├── .gitignore
+├── Dockerfile
 ├── README.md
 └── requirements.txt
 ```
 
-The dataset, fitted model artifacts, rendered notebook outputs, and project deliverables are included in the repository.
+The dataset, fitted model artifacts, rendered notebook outputs, monitoring evidence, and project deliverables are included in the repository.
 
 No additional dataset download is required.
 
@@ -213,7 +226,7 @@ The review-priority categories are illustrative screening rules and are not vali
 
 ## FastAPI Prediction Service
 
-The project also includes a FastAPI service for accessing the saved regression and classification models programmatically.
+The project includes a FastAPI service for accessing the saved regression and classification models programmatically.
 
 The API loads the existing fitted artifacts from the `artifacts/` directory and does not retrain the models when a request is submitted.
 
@@ -225,21 +238,11 @@ From the project root:
 python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-If the server starts successfully, the terminal should indicate that Uvicorn is running on:
-
-```text
-http://127.0.0.1:8000
-```
-
-### Open the Interactive API Documentation
-
-Open the following URL in a browser:
+Open:
 
 ```text
 http://127.0.0.1:8000/docs
 ```
-
-FastAPI provides an interactive Swagger interface where requests can be tested directly.
 
 Available endpoints:
 
@@ -249,28 +252,9 @@ GET  /health
 POST /predict
 ```
 
-### `GET /health`
+### Valid Prediction Example
 
-Use this endpoint to confirm that the API is running and that the model artifacts were loaded successfully.
-
-In Swagger:
-
-1. Open `GET /health`
-2. Click **Try it out**
-3. Click **Execute**
-
-### `POST /predict`
-
-The `/predict` endpoint accepts one road-condition observation and returns model predictions.
-
-In Swagger:
-
-1. Open `POST /predict`
-2. Click **Try it out**
-3. Replace the request body with the example below
-4. Click **Execute**
-
-Example valid request:
+Open `POST /predict` in Swagger, click **Try it out**, and use:
 
 ```json
 {
@@ -301,52 +285,187 @@ A successful request returns HTTP `200` with fields such as:
 }
 ```
 
-Prediction values may contain additional decimal places depending on the API response.
-
 ### Invalid Input Example
 
-The API also validates incoming values before generating predictions.
-
-For example, change `num_lanes` to an invalid value:
+Change:
 
 ```json
-{
-  "road_type": "highway",
-  "num_lanes": -1,
-  "curvature": 0.09,
-  "speed_limit": 45,
-  "lighting": "dim",
-  "weather": "rainy",
-  "road_signs_present": false,
-  "public_road": false,
-  "time_of_day": "afternoon",
-  "holiday": true,
-  "school_season": false,
-  "num_reported_accidents": 2
-}
+"num_lanes": 1
 ```
 
-Because `num_lanes` must be greater than or equal to `1`, the API rejects this request with HTTP `422`.
-
-Example validation response:
+to:
 
 ```json
-{
-  "detail": [
-    {
-      "type": "greater_than_equal",
-      "loc": [
-        "body",
-        "num_lanes"
-      ],
-      "msg": "Input should be greater than or equal to 1",
-      "input": -1
-    }
-  ]
-}
+"num_lanes": -1
 ```
 
-This confirms that invalid project inputs are rejected before model inference.
+Because `num_lanes` must be greater than or equal to `1`, the API rejects the request with HTTP `422` and a validation message identifying the invalid field.
+
+This verifies that invalid project input is rejected before model inference.
+
+---
+
+## Docker
+
+The FastAPI service can also be run inside a Docker container with its dependencies and saved model artifacts.
+
+### Build the Image
+
+From the project root:
+
+```bash
+docker build -t road-risk-api .
+```
+
+### Run the Container
+
+```bash
+docker run --rm -p 8000:8000 road-risk-api
+```
+
+Open:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+The Dockerized service was verified with:
+
+- `GET /docs` → HTTP `200`
+- `GET /health` → HTTP `200`
+- Valid `POST /predict` → HTTP `200`
+- Invalid `POST /predict` → HTTP `422`
+
+The Docker container loads the saved model artifacts and does not retrain the models.
+
+---
+
+## MLOps Input Drift Monitoring
+
+The project includes a lightweight monitoring workflow for detecting changes in incoming model inputs relative to the training data.
+
+Monitoring is applied to the same 12 features used by the prediction workflow.
+
+### Build the Training Reference Profile
+
+Run:
+
+```bash
+python monitoring/build_reference.py
+```
+
+This creates:
+
+```text
+monitoring/reference_profile.json
+```
+
+The profile stores training-data reference statistics and categorical distributions.
+
+### Run Drift Monitoring
+
+To monitor the included batch sample:
+
+```bash
+python monitoring/check_drift.py data/batch_test_sample.csv
+```
+
+The monitor compares incoming observations with the training-data reference profile.
+
+Each feature receives one of three statuses:
+
+```text
+OK
+WARNING
+DRIFT
+```
+
+The overall monitoring status is:
+
+- **OK** — no monitored feature exceeds the warning threshold
+- **MONITOR** — at least one feature exceeds a warning threshold but no feature exceeds a drift threshold
+- **INVESTIGATE** — at least one feature exceeds a drift threshold
+
+### Monitoring Thresholds
+
+For numeric features, drift is measured using standardized mean shift:
+
+```text
+|incoming mean - training mean| / training standard deviation
+```
+
+Thresholds:
+
+```text
+< 0.25        OK
+0.25 – <0.50  WARNING
+>= 0.50       DRIFT
+```
+
+For categorical and boolean features, drift is measured using total variation distance between the incoming and training distributions.
+
+Thresholds:
+
+```text
+< 0.10        OK
+0.10 – <0.20  WARNING
+>= 0.20       DRIFT
+```
+
+These thresholds are illustrative monitoring rules for this proof-of-concept and are not production transportation-engineering thresholds.
+
+### Monitoring Example
+
+Running:
+
+```bash
+python monitoring/check_drift.py data/batch_test_sample.csv
+```
+
+produced:
+
+```text
+Overall status: MONITOR
+```
+
+The 20-row sample contained several warning-level distribution changes, but no feature exceeded the project drift threshold.
+
+A deliberately shifted dataset is also included to demonstrate drift detection:
+
+```bash
+python monitoring/check_drift.py data/drift_test_sample.csv
+```
+
+This produced:
+
+```text
+speed_limit    DRIFT
+road_type      DRIFT
+weather        DRIFT
+
+Overall status: INVESTIGATE
+```
+
+When the status is `INVESTIGATE`, incoming data should be reviewed before relying on model predictions.
+
+Monitoring reports are saved to:
+
+```text
+reports/monitoring/
+```
+
+including:
+
+```text
+batch_test_sample_drift_report.json
+drift_test_sample_drift_report.json
+```
+
+The intentionally shifted sample can be regenerated with:
+
+```bash
+python monitoring/create_drift_sample.py
+```
 
 ---
 
@@ -398,6 +517,14 @@ Run:
 python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
+### Docker cannot start the API
+
+Confirm that Docker Desktop is running, then rebuild:
+
+```bash
+docker build -t road-risk-api .
+```
+
 ### Model artifact error
 
 Confirm that these files exist:
@@ -413,6 +540,16 @@ If they are missing, rerun:
 ```bash
 python -m jupyter nbconvert --to notebook --execute --inplace notebooks/03_final_model.ipynb
 ```
+
+### Monitoring reference profile is missing
+
+Run:
+
+```bash
+python monitoring/build_reference.py
+```
+
+Then rerun the drift monitor.
 
 ---
 
