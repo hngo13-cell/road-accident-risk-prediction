@@ -88,7 +88,8 @@ Create a virtual environment.
 
 ### Windows
 
-Recommended Python version: Python 3.13
+Recommended Python version: **Python 3.13**
+
 ```powershell
 py -3.13 -m venv venv
 ```
@@ -104,6 +105,14 @@ Activate the environment:
 ```powershell
 .\venv\Scripts\Activate.ps1
 ```
+
+Verify the Python version:
+
+```powershell
+python --version
+```
+
+The output should show Python 3.13.x.
 
 ### macOS / Linux
 
@@ -223,6 +232,16 @@ data/batch_test_sample.csv
 
 The review-priority categories are illustrative screening rules and are not validated transportation-engineering thresholds.
 
+### Stop Streamlit
+
+After testing the Streamlit application, return to the terminal where it is running and press:
+
+```text
+Ctrl + C
+```
+
+This stops the Streamlit server before continuing to another service.
+
 ---
 
 ## FastAPI Prediction Service
@@ -304,11 +323,25 @@ Because `num_lanes` must be greater than or equal to `1`, the API rejects the re
 
 This verifies that invalid project input is rejected before model inference.
 
+### Stop FastAPI
+
+After testing the FastAPI service, return to the terminal where Uvicorn is running and press:
+
+```text
+Ctrl + C
+```
+
+This stops the API server and releases port `8000`.
+
 ---
 
 ## Docker
 
 The FastAPI service can also be run inside a Docker container with its dependencies and saved model artifacts.
+
+> **Important:** Open **Docker Desktop** and wait until Docker is fully running before using the Docker commands below.
+
+Also make sure any locally running FastAPI service using port `8000` has already been stopped with `Ctrl + C`.
 
 ### Build the Image
 
@@ -338,6 +371,42 @@ The Dockerized service was verified with:
 - Invalid `POST /predict` → HTTP `422`
 
 The Docker container loads the saved model artifacts and does not retrain the models.
+
+### Stop the Docker Container
+
+After testing the Dockerized API, return to the terminal where the container is running and press:
+
+```text
+Ctrl + C
+```
+
+Because the container is started with `--rm`, Docker stops and automatically removes the container when the process ends.
+
+This also releases host port `8000` for later use.
+
+### If Port 8000 Is Already in Use
+
+If Docker returns:
+
+```text
+Bind for 0.0.0.0:8000 failed: port is already allocated
+```
+
+first make sure any FastAPI process or Docker container using port `8000` has been stopped.
+
+You can also run the container on another host port:
+
+```bash
+docker run --rm -p 8001:8000 road-risk-api
+```
+
+Then open:
+
+```text
+http://127.0.0.1:8001/docs
+```
+
+The Docker container still listens on port `8000` internally; only the local host port changes.
 
 ---
 
@@ -520,10 +589,24 @@ python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 
 ### Docker cannot start the API
 
-Confirm that Docker Desktop is running, then rebuild:
+Confirm that **Docker Desktop is open and fully running**, then rebuild:
 
 ```bash
 docker build -t road-risk-api .
+```
+
+If port `8000` is already in use, stop the currently running FastAPI process or Docker container with `Ctrl + C`.
+
+Alternatively, use another host port:
+
+```bash
+docker run --rm -p 8001:8000 road-risk-api
+```
+
+Then open:
+
+```text
+http://127.0.0.1:8001/docs
 ```
 
 ### Model artifact error
