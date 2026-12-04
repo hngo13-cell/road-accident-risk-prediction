@@ -249,8 +249,6 @@ GET  /health
 POST /predict
 ```
 
----
-
 ### `GET /health`
 
 Use this endpoint to confirm that the API is running and that the model artifacts were loaded successfully.
@@ -260,8 +258,6 @@ In Swagger:
 1. Open `GET /health`
 2. Click **Try it out**
 3. Click **Execute**
-
----
 
 ### `POST /predict`
 
@@ -274,7 +270,7 @@ In Swagger:
 3. Replace the request body with the example below
 4. Click **Execute**
 
-Example request:
+Example valid request:
 
 ```json
 {
@@ -307,59 +303,50 @@ A successful request returns HTTP `200` with fields such as:
 
 Prediction values may contain additional decimal places depending on the API response.
 
----
+### Invalid Input Example
 
-### Test the API from PowerShell
+The API also validates incoming values before generating predictions.
 
-The same endpoint can also be tested from PowerShell.
+For example, change `num_lanes` to an invalid value:
 
-```powershell
-$body = @{
-    road_type = "highway"
-    num_lanes = 1
-    curvature = 0.09
-    speed_limit = 45
-    lighting = "dim"
-    weather = "rainy"
-    road_signs_present = $false
-    public_road = $false
-    time_of_day = "afternoon"
-    holiday = $true
-    school_season = $false
-    num_reported_accidents = 2
-} | ConvertTo-Json
-
-Invoke-RestMethod `
-    -Uri "http://127.0.0.1:8000/predict" `
-    -Method Post `
-    -ContentType "application/json" `
-    -Body $body
+```json
+{
+  "road_type": "highway",
+  "num_lanes": -1,
+  "curvature": 0.09,
+  "speed_limit": 45,
+  "lighting": "dim",
+  "weather": "rainy",
+  "road_signs_present": false,
+  "public_road": false,
+  "time_of_day": "afternoon",
+  "holiday": true,
+  "school_season": false,
+  "num_reported_accidents": 2
+}
 ```
 
----
+Because `num_lanes` must be greater than or equal to `1`, the API rejects this request with HTTP `422`.
 
-### Test with `curl`
+Example validation response:
 
-If `curl` is available:
-
-```bash
-curl -X POST "http://127.0.0.1:8000/predict" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "road_type": "highway",
-    "num_lanes": 1,
-    "curvature": 0.09,
-    "speed_limit": 45,
-    "lighting": "dim",
-    "weather": "rainy",
-    "road_signs_present": false,
-    "public_road": false,
-    "time_of_day": "afternoon",
-    "holiday": true,
-    "school_season": false,
-    "num_reported_accidents": 2
-  }'
+```json
+{
+  "detail": [
+    {
+      "type": "greater_than_equal",
+      "loc": [
+        "body",
+        "num_lanes"
+      ],
+      "msg": "Input should be greater than or equal to 1",
+      "input": -1
+    }
+  ]
+}
 ```
+
+This confirms that invalid project inputs are rejected before model inference.
 
 ---
 
