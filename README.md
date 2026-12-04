@@ -88,8 +88,9 @@ Create a virtual environment.
 
 ### Windows
 
+Recommended Python version: Python 3.13
 ```powershell
-python -m venv venv
+py -3.13 -m venv venv
 ```
 
 If PowerShell blocks script execution:
