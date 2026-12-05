@@ -88,11 +88,27 @@ Create a virtual environment.
 
 ### Windows
 
-Recommended Python version: **Python 3.13**
+**Recommended local Python version: Python 3.13**
+
+Check the active Python version:
+
+```powershell
+python --version
+```
+
+Create the virtual environment using the active Python installation:
+
+```powershell
+python -m venv venv
+```
+
+If multiple Python versions are installed and Python 3.13 is available, it can be selected explicitly with:
 
 ```powershell
 py -3.13 -m venv venv
 ```
+
+> **Note:** Python 3.13 is recommended for local reproduction. Package compatibility can vary by Python version and system architecture. If dependency installation fails with another Python version, use Python 3.13.
 
 If PowerShell blocks script execution:
 
@@ -106,15 +122,15 @@ Activate the environment:
 .\venv\Scripts\Activate.ps1
 ```
 
-Verify the Python version:
+Verify the active Python version:
 
 ```powershell
 python --version
 ```
 
-The output should show Python 3.13.x.
-
 ### macOS / Linux
+
+Python 3.13 is recommended when available.
 
 ```bash
 python3 -m venv venv
@@ -562,6 +578,28 @@ Detailed methodology, model evaluation, results, limitations, and recommendation
 ---
 
 ## Troubleshooting
+
+### Python version or environment issue
+
+Check the active Python version:
+
+```powershell
+python --version
+```
+
+Create the virtual environment with:
+
+```powershell
+python -m venv venv
+```
+
+If multiple Python versions are installed and Python 3.13 is available, it can be selected explicitly:
+
+```powershell
+py -3.13 -m venv venv
+```
+
+If package installation fails because of Python-version or platform compatibility, Python 3.13 is recommended.
 
 ### `jupyter` is not recognized
 
